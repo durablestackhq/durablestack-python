@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.0.1 - 2026-12-13
+
+Store fixes for MySQL and lease-failure cleanup in the other providers.
 
 ### Fixed
 
