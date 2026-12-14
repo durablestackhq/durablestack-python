@@ -193,3 +193,36 @@ async def test_postgres_upgrade_from_v1_schema_adds_fencing_columns() -> None:
         assert claimed[0].lease_token
     finally:
         await upgraded.close_store()
+
+
+@pytest.mark.skipif(_postgres_dsn() is None, reason="Set DURABLESTACK_TEST_POSTGRES_DSN to run Postgres tests")
+async def test_postgres_handler_receives_the_enqueued_payload() -> None:
+    dsn = _postgres_dsn()
+    assert dsn is not None
+
+    handle = await create_durable_stack_postgres(
+        PostgresDurableStackOptions(connection_string=dsn, table_prefix="py_pl_"),
+        options=DurableStackOptions(
+            worker_name="pg-payload",
+            poll_interval=timedelta(milliseconds=25),
+            poll_jitter_enabled=False,
+        ),
+    )
+    runtime = handle.runtime
+    received: list[object] = []
+
+    async def handler(payload: object) -> None:
+        received.append(payload)
+
+    runtime.register_job("payload-job", handler)
+    await runtime.start()
+    await runtime.enqueue("payload-job", {"to": "hello@example.com", "tries": 2})
+
+    deadline = datetime.now(tz=UTC) + timedelta(seconds=6)
+    while datetime.now(tz=UTC) < deadline and not received:
+        await asyncio_sleep(0.05)
+
+    await runtime.stop()
+    await handle.close_store()
+
+    assert received == [{"to": "hello@example.com", "tries": 2}]
