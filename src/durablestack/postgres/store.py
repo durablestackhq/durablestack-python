@@ -66,7 +66,9 @@ def _is_row_count_one(result: Any) -> bool:
 
 def _row_to_run(row: asyncpg.Record) -> JobRun:
     payload = row["payload_json"]
-    payload_json = json.dumps(payload) if payload is not None else None
+    # asyncpg returns a jsonb column as its JSON text unless a codec is registered. Re-encoding that
+    # text would turn the payload into a JSON string, so handlers would receive a str.
+    payload_json = payload if payload is None or isinstance(payload, str) else json.dumps(payload)
     return JobRun(
         run_id=str(row["id"]),
         job_name=str(row["job_name"]),

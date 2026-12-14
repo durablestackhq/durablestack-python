@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- PostgreSQL: handlers received the payload as a JSON string, for example the text '{"to": "hello@example.com"}', instead of the dict that was enqueued. asyncpg returns a jsonb column as text, and the store encoded that text a second time. The payload now round-trips unchanged. Runs enqueued before the fix are stored correctly and are decoded correctly after upgrading.
+
 ## 2.0.1 - 2026-12-13
 
 Store fixes for MySQL and lease-failure cleanup in the other providers.
