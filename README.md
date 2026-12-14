@@ -5,9 +5,11 @@
 DurableStack provides reliable background jobs and recurring scheduling for Python applications.
 
 [![PyPI](https://img.shields.io/pypi/v/durablestack)](https://pypi.org/project/durablestack/)
+[![Python](https://img.shields.io/pypi/pyversions/durablestack)](https://pypi.org/project/durablestack/)
+[![CI](https://github.com/durablestackhq/durablestack-python/actions/workflows/ci.yml/badge.svg)](https://github.com/durablestackhq/durablestack-python/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Website](https://durablestack.com) · [Documentation](https://docs.durablestack.com/docs/v1/python) · [Quick start](https://docs.durablestack.com/docs/v1/start-here/quick-start) · [Compare](https://durablestack.com/alternatives)
+[Website](https://durablestack.com) · [Documentation](https://docs.durablestack.com/docs/v2/python) · [Quick start](https://docs.durablestack.com/docs/v2/start-here/quick-start) · [Compare](https://durablestack.com/alternatives)
 
 ## Install
 
@@ -15,35 +17,54 @@ DurableStack provides reliable background jobs and recurring scheduling for Pyth
 pip install durablestack
 ```
 
+Python 3.11 or later. PostgreSQL, MySQL, SQL Server and SQLite are supported.
+
 ## Quick Start
 
+This runs a job and a cron schedule on PostgreSQL. Several workers can run the same code against the same database, and each scheduled tick runs once.
+
 ```python
-from datetime import datetime, UTC
+import asyncio
+import os
 
-from durablestack import create_durable_stack
+from durablestack import (
+    DurableStackOptions,
+    PostgresDurableStackOptions,
+    create_durable_stack_postgres,
+)
 
 
-async def send_email(payload: object) -> None:
-    print("sending", payload)
+async def send_email(payload: dict[str, str]) -> None:
+    print("sending to", payload["to"])
 
 
 async def cleanup_cache(payload: object) -> None:
-    print("cleanup", payload)
+    print("cleaning up")
 
 
-runtime = create_durable_stack()
-runtime.register_job("send-email", send_email)
-runtime.register_recurring("cleanup-cache", "*/5 * * * *", "UTC", cleanup_cache)
+async def main() -> None:
+    handle = await create_durable_stack_postgres(
+        PostgresDurableStackOptions(connection_string=os.environ["DATABASE_URL"]),
+        DurableStackOptions(worker_name="orders-worker-1"),
+    )
+    runtime = handle.runtime
+    runtime.register_job("send-email", send_email)
+    runtime.register_recurring("cleanup-cache", "*/5 * * * *", "UTC", cleanup_cache)
 
-await runtime.start()
-run_id = await runtime.enqueue("send-email", {"to": "hello@example.com"})
-print("enqueued", run_id)
+    await runtime.start()
+    run_id = await runtime.enqueue("send-email", {"to": "hello@example.com"})
+    print("enqueued", run_id)
 
-recurring_run_id = await runtime.run_scheduled_job_now("cleanup-cache")
-print("recurring run", recurring_run_id)
+    await asyncio.sleep(5)  # a real service keeps running until it is told to stop
 
-await runtime.stop()
+    await runtime.stop()
+    await handle.close_store()
+
+
+asyncio.run(main())
 ```
+
+For tests, `create_durable_stack()` returns an in-memory runtime with no database. It is not durable across restarts.
 
 ## Providers
 
@@ -52,6 +73,13 @@ await runtime.stop()
 - MySQL
 - SQL Server
 - SQLite
+
+## When DurableStack is not the right choice
+
+- You already run Celery with a broker and rely on its routing, workflows or ecosystem.
+- You need a high-throughput task queue more than database-backed scheduling.
+
+The [comparison pages](https://durablestack.com/alternatives) cover the tradeoffs for other runtimes, including when to stay put.
 
 ## Runtime Features
 
@@ -163,6 +191,6 @@ runtime = create_durable_stack(
 ## Project Links
 
 - Homepage: https://durablestack.com
-- Documentation: https://docs.durablestack.com/docs/v1/python
+- Documentation: https://docs.durablestack.com/docs/v2/python
 - Comparisons: https://durablestack.com/alternatives
 - Source: https://github.com/durablestackhq/durablestack-python
