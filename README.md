@@ -2,7 +2,7 @@
 
 ![DurableStack Logo](https://docs.durablestack.com/images/branding/logo-light-28.png)
 
-DurableStack provides reliable background jobs and recurring scheduling for Python applications.
+**Scheduled and background jobs for Python that behave the same on one worker or many, using the database you already have.** DurableStack stores jobs and recurring schedules in PostgreSQL, MySQL, SQL Server, or SQLite, with retries and lease-fenced workers. No Celery broker or Redis required.
 
 [![PyPI](https://img.shields.io/pypi/v/durablestack)](https://pypi.org/project/durablestack/)
 [![Python](https://img.shields.io/pypi/pyversions/durablestack)](https://pypi.org/project/durablestack/)

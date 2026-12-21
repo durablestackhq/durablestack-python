@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "durablestack"
 version = "2.0.2"
-description = "DurableStack Python runtime"
+description = "Scheduled and background jobs for Python on PostgreSQL, MySQL, SQL Server or SQLite, with recurring schedules, retries and lease-fenced workers. No broker required."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -25,10 +25,19 @@ classifiers = [
 ]
 keywords = [
   "durable-jobs",
+  "scheduled-jobs",
+  "recurring-jobs",
   "scheduling",
   "background-workers",
   "job-queue",
-  "distributed-systems"
+  "distributed-systems",
+  "postgresql",
+  "mysql",
+  "sql-server",
+  "sqlite",
+  "asyncio",
+  "celery-alternative",
+  "apscheduler"
 ]
 dependencies = [
   "asyncpg>=0.30.0",
